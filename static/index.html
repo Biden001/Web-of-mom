@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sổ Giá Của Mẹ</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --card: #ffffff;
+      --text: #1b241e;
+      --muted: #5e6b62;
+      --border: #dce2dd;
+      --primary: #15803d;
+      --primary-hover: #166534;
+      --secondary: #eef5f0;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --up: #b91c1c;
+      --up-bg: #fee2e2;
+      --down: #15803d;
+      --down-bg: #dcfce7;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.45;
+      padding-bottom: 32px;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .top-actions {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      min-height: 48px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 12px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--primary);
+      border: 1px solid #cce3d2;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .search-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="search"] {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      font-size: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid #fde68a;
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .alert-success {
+      background: var(--down-bg);
+      color: var(--down);
+      border: 1px solid #bbf7d0;
+    }
+
+    #scanner-box {
+      overflow: hidden;
+    }
+
+    #qr-reader {
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .search-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .search-item {
+      width: 100%;
+      min-height: 54px;
+      background: #fff;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+      padding: 12px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item-name {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .search-item-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .search-item-price {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--primary);
+      white-space: nowrap;
+      margin-left: 10px;
+    }
+
+    .product-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .product-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    .product-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .price-highlight {
+      background: var(--secondary);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .price-label {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    .price-big {
+      font-size: 30px;
+      font-weight: 900;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+
+    .price-meta {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .delta-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .delta-up {
+      background: var(--up-bg);
+      color: var(--up);
+    }
+
+    .delta-down {
+      background: var(--down-bg);
+      color: var(--down);
+    }
+
+    .delta-same {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 14px 0 8px;
+      color: var(--text);
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-price {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .history-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Sổ Giá Của Mẹ</h1>
+    </header>
+
+    <div id="status-banner" class="alert hidden"></div>
+
+    <div class="top-actions">
+      <button id="btn-scan" class="btn-primary" type="button">Quét mã vạch</button>
+      <button id="btn-open-add" class="btn-secondary" type="button">+ Thêm món mới</button>
+    </div>
+
+    <div id="scanner-box" class="card hidden">
+      <div id="qr-reader"></div>
+      <button id="btn-stop-scan" class="btn-danger btn-full" type="button" style="margin-top: 10px;">
+        Đóng camera
+      </button>
+    </div>
+
+    <div class="search-wrap">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Tìm tên món (vd: trung ga, dau an...)"
+        autocomplete="off"
+      />
+    </div>
+
+    <div id="search-results-card" class="card hidden">
+      <div class="section-title" style="margin-top: 0;">Kết quả tìm kiếm</div>
+      <ul id="search-results" class="search-list"></ul>
+    </div>
+
+    <div id="product-detail-card" class="card hidden"></div>
+
+    <div id="add-product-card" class="card hidden">
+      <div class="product-header">
+        <h2 class="product-title">Thêm món mới</h2>
+        <button id="btn-close-add" class="btn-secondary" type="button" style="min-height: 40px; padding: 6px 12px;">
+          Đóng
+        </button>
+      </div>
+      <form id="add-product-form">
+        <div class="field">
+          <label for="new-name">Tên món *</label>
+          <input id="new-name" type="text" required placeholder="Vd: Trứng gà ta, Dầu ăn Simply..." />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="new-barcode">Mã vạch (nếu có)</label>
+            <input id="new-barcode" type="text" inputmode="numeric" placeholder="Để trống nếu đồ chợ" />
+          </div>
+          <div class="field">
+            <label for="new-unit">Đơn vị tính</label>
+            <input id="new-unit" type="text" placeholder="Vd: kg, vỉ, chai" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="new-price">Giá hôm nay (đ)</label>
+            <input id="new-price" type="number" inputmode="numeric" min="0" step="1" placeholder="Vd: 45000" />
+          </div>
+          <div class="field">
+            <label for="new-store">Nơi mua</label>
+            <input id="new-store" type="text" placeholder="Vd: Bách Hóa Xanh" />
+          </div>
+        </div>
+        <button class="btn-primary btn-full" type="submit">Lưu món mới</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const statusBanner = document.getElementById("status-banner");
+    const btnScan = document.getElementById("btn-scan");
+    const btnStopScan = document.getElementById("btn-stop-scan");
+    const scannerBox = document.getElementById("scanner-box");
+    const btnOpenAdd = document.getElementById("btn-open-add");
+    const btnCloseAdd = document.getElementById("btn-close-add");
+    const addProductCard = document.getElementById("add-product-card");
+    const addProductForm = document.getElementById("add-product-form");
+    const searchInput = document.getElementById("search-input");
+    const searchResultsCard = document.getElementById("search-results-card");
+    const searchResultsList = document.getElementById("search-results");
+    const productDetailCard = document.getElementById("product-detail-card");
+
+    let html5QrCode = null;
+    let isScanning = false;
+    let isHandlingScan = false;
+    let searchTimer = null;
+
+    function formatVND(value) {
+      if (value === null || value === undefined) return "Chưa có giá";
+      return new Intl.NumberFormat("vi-VN").format(value) + " đ";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text ?? "";
+      return div.innerHTML;
+    }
+
+    function showBanner(message, type = "warn") {
+      statusBanner.textContent = message;
+      statusBanner.className = `alert alert-${type}`;
+      statusBanner.classList.remove("hidden");
+    }
+
+    function hideBanner() {
+      statusBanner.classList.add("hidden");
+    }
+
+    async function stopScanner() {
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch (_err) {
+          // Ignore stop/clear errors when scanner already stopped
+        }
+      }
+      isScanning = false;
+      scannerBox.classList.add("hidden");
+      btnScan.textContent = "Quét mã vạch";
+    }
+
+    async function startScanner() {
+      hideBanner();
+
+      if (!window.isSecureContext) {
+        showBanner(
+          "Trình duyệt chặn camera vì trang đang mở qua HTTP không bảo mật. Hãy dùng HTTPS hoặc localhost.",
+          "warn"
+        );
+        return;
+      }
+
+      if (typeof Html5Qrcode === "undefined") {
+        showBanner("Không tải được thư viện quét mã vạch. Vui lòng kiểm tra kết nối mạng.", "error");
+        return;
+      }
+
+      if (isScanning) {
+        await stopScanner();
+        return;
+      }
+
+      scannerBox.classList.remove("hidden");
+      btnScan.textContent = "Đang bật camera...";
+
+      try {
+        html5QrCode = new Html5Qrcode("qr-reader");
+        isHandlingScan = false;
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 150 } },
+          async (decodedText) => {
+            if (isHandlingScan) return;
+            isHandlingScan = true;
+            await stopScanner();
+            await lookupByBarcode(decodedText);
+          },
+          () => {}
+        );
+        isScanning = true;
+        btnScan.textContent = "Tắt camera";
+      } catch (err) {
+        await stopScanner();
+        const msg = String(err || "");
+        if (msg.includes("NotAllowedError") || msg.includes("Permission")) {
+          showBanner(
+            "Bạn đã từ chối quyền camera. Vui lòng cấp quyền camera trong cài đặt trình duyệt rồi thử lại.",
+            "error"
+          );
+        } else if (msg.includes("NotFoundError")) {
+          showBanner("Không tìm thấy camera trên thiết bị này.", "error");
+        } else {
+          showBanner("Không thể mở camera: " + msg, "error");
+        }
+      }
+    }
+
+    async function lookupByBarcode(barcode) {
+      hideBanner();
+      const code = barcode.trim();
+      if (!code) return;
+
+      try {
+        const res = await fetch(`/api/products/lookup?barcode=${encodeURIComponent(code)}`);
+        if (res.status === 404) {
+          openAddForm(code);
+          showBanner(`Chưa có mã "${code}" trong sổ. Mời thêm món mới bên dưới!`, "warn");
+          return;
+        }
+        if (!res.ok) {
+          throw new Error("Lỗi tra cứu mã vạch");
+        }
+        const product = await res.json();
+        renderProductDetail(product);
+      } catch (err) {
+        showBanner(err.message || "Có lỗi khi tra cứu mã vạch.", "error");
+      }
+    }
+
+    async function loadProductById(productId) {
+      hideBanner();
+      try {
+        const res = await fetch(`/api/products/${productId}`);
+        if (!res.ok) throw new Error("Không tải được thông tin sản phẩm.");
+        const product = await res.json();
+        renderProductDetail(product);
+      } catch (err) {
+        showBanner(err.message, "error");
+      }
+    }
+
+    function renderProductDetail(product) {
+      addProductCard.classList.add("hidden");
+      searchResultsCard.classList.add("hidden");
+
+      const latestLog = product.history && product.history.length > 0 ? product.history[0] : null;
+      let deltaHtml = "";
+      if (product.latest_price !== null && product.previous_price !== null) {
+        const diff = product.latest_price - product.previous_price;
+        if (diff > 0) {
+          deltaHtml = `<div class="delta-badge delta-up">Tăng +${formatVND(diff)} so với lần trước nữa</div>`;
+        } else if (diff < 0) {
+          deltaHtml = `<div class="delta-badge delta-down">Giảm ${formatVND(Math.abs(diff))} so với lần trước nữa</div>`;
+        } else {
+          deltaHtml = `<div class="delta-badge delta-same">Bằng giá lần trước nữa</div>`;
+        }
+      }
+
+      const unitText = product.unit ? `Đơn vị: ${escapeHtml(product.unit)}` : "Đồ mua lẻ";
+      const barcodeText = product.barcode ? ` • Mã: ${escapeHtml(product.barcode)}` : "";
+      const latestMeta = latestLog
+        ? `Ngày mua: ${escapeHtml(latestLog.bought_at)}${latestLog.store ? " • Nơi mua: " + escapeHtml(latestLog.store) : ""}`
+        : "Chưa có lịch sử giá";
+
+      const historyHtml =
+        product.history && product.history.length > 0
+          ? product.history
+              .map(
+                (item) => `
+                <li class="history-item">
+                  <div>
+                    <div class="history-price">${formatVND(item.price)}</div>
+                    <div class="history-meta">${escapeHtml(item.bought_at)}${item.store ? " • " + escapeHtml(item.store) : ""}</div>
+                  </div>
+                </li>`
+              )
+              .join("")
+          : `<li class="history-item"><span class="history-meta">Chưa có lần mua nào được ghi.</span></li>`;
+
+      productDetailCard.innerHTML = `
+        <div class="product-header">
+          <div>
+            <h2 class="product-title">${escapeHtml(product.name)}</h2>
+            <div class="product-sub">${unitText}${barcodeText}</div>
+          </div>
+        </div>
+
+        <div class="price-highlight">
+          <div class="price-label">Giá lần trước</div>
+          <div class="price-big">${formatVND(product.latest_price)}</div>
+          <div class="price-meta">${latestMeta}</div>
+          ${deltaHtml}
+        </div>
+
+        <form id="quick-price-form">
+          <div class="section-title" style="margin-top: 0;">Cập nhật giá hôm nay</div>
+          <div class="row-2">
+            <div class="field">
+              <label for="quick-price">Giá hôm nay (đ) *</label>
+              <input id="quick-price" type="number" inputmode="numeric" min="0" step="1" required placeholder="Vd: 45000" />
+            </div>
+            <div class="field">
+              <label for="quick-store">Nơi mua</label>
+              <input id="quick-store" type="text" placeholder="Vd: Chợ, Siêu thị" />
+            </div>
+          </div>
+          <button class="btn-primary btn-full" type="submit">Lưu giá mới</button>
+        </form>
+
+        <div class="section-title">Lịch sử mua gần nhất</div>
+        <ul class="history-list">${historyHtml}</ul>
+      `;
+
+      productDetailCard.classList.remove("hidden");
+
+      const quickForm = document.getElementById("quick-price-form");
+      quickForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const priceVal = document.getElementById("quick-price").value;
+        const storeVal = document.getElementById("quick-store").value.trim();
+        if (priceVal === "") return;
+
+        try {
+          const res = await fetch("/api/prices", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              product_id: product.id,
+              price: Number(priceVal),
+              store: storeVal,
+            }),
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.detail || "Không lưu được giá mới.");
+          }
+          await loadProductById(product.id);
+          showBanner("Đã lưu giá mới thành công!", "success");
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+    }
+
+    function openAddForm(prefillBarcode = "") {
+      productDetailCard.classList.add("hidden");
+      searchResultsCard.classList.add("hidden");
+      addProductForm.reset();
+      document.getElementById("new-barcode").value = prefillBarcode;
+      addProductCard.classList.remove("hidden");
+      document.getElementById("new-name").focus();
+    }
+
+    btnScan.addEventListener("click", startScanner);
+    btnStopScan.addEventListener("click", stopScanner);
+    btnOpenAdd.addEventListener("click", () => {
+      hideBanner();
+      openAddForm("");
+    });
+    btnCloseAdd.addEventListener("click", () => {
+      addProductCard.classList.add("hidden");
+    });
+
+    addProductForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideBanner();
+
+      const name = document.getElementById("new-name").value.trim();
+      const barcode = document.getElementById("new-barcode").value.trim();
+      const unit = document.getElementById("new-unit").value.trim();
+      const priceStr = document.getElementById("new-price").value;
+      const store = document.getElementById("new-store").value.trim();
+
+      const payload = {
+        name,
+        barcode: barcode || null,
+        unit,
+        initial_price: priceStr !== "" ? Number(priceStr) : null,
+        store,
+      };
+
+      try {
+        const res = await fetch("/api/products", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || "Không thể thêm món mới.");
+        }
+        renderProductDetail(data);
+        showBanner("Đã thêm món mới vào sổ giá!", "success");
+      } catch (err) {
+        showBanner(err.message, "error");
+      }
+    });
+
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      const q = searchInput.value.trim();
+      if (!q) {
+        searchResultsCard.classList.add("hidden");
+        searchResultsList.innerHTML = "";
+        return;
+      }
+
+      searchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`/api/products/search?q=${encodeURIComponent(q)}`);
+          if (!res.ok) return;
+          const items = await res.json();
+          if (items.length === 0) {
+            searchResultsList.innerHTML = `
+              <li class="search-item" style="justify-content: center; color: var(--muted);">
+                Không tìm thấy món nào khớp "${escapeHtml(q)}"
+              </li>`;
+          } else {
+            searchResultsList.innerHTML = items
+              .map(
+                (item) => `
+                <li>
+                  <button type="button" class="search-item" data-id="${item.id}">
+                    <div>
+                      <div class="search-item-name">${escapeHtml(item.name)}</div>
+                      <div class="search-item-meta">
+                        ${item.unit ? escapeHtml(item.unit) : "Đồ mua lẻ"}${item.latest_bought_at ? " • " + escapeHtml(item.latest_bought_at) : ""}
+                      </div>
+                    </div>
+                    <div class="search-item-price">${formatVND(item.latest_price)}</div>
+                  </button>
+                </li>`
+              )
+              .join("");
+
+            searchResultsList.querySelectorAll("button[data-id]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                loadProductById(btn.getAttribute("data-id"));
+              });
+            });
+          }
+          searchResultsCard.classList.remove("hidden");
+        } catch (_err) {
+          // Ignore transient search errors
+        }
+      }, 250);
+    });
+  </script>
+</body>
+</html>

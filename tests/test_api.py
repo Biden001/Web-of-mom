@@ -225,3 +225,42 @@ def test_top_products_and_purchase_trends(client):
             json={"name": f"Món xếp hạng {index}", "initial_price": 500},
         )
     assert len(client.get("/api/products/top").json()) == 10
+
+
+def test_bulk_delete_requires_password_and_removes_history(client, monkeypatch):
+    first = client.post(
+        "/api/products",
+        json={"name": "Sữa tươi", "initial_price": 30000},
+    ).json()
+    second = client.post(
+        "/api/products",
+        json={"name": "Bánh mì", "initial_price": 5000},
+    ).json()
+    product_ids = [first["id"], second["id"]]
+    payload = {"product_ids": product_ids, "password": "wrong"}
+
+    monkeypatch.delenv("DELETE_PASSWORD", raising=False)
+    unavailable = client.post("/api/products/bulk-delete", json=payload)
+    assert unavailable.status_code == 503
+
+    monkeypatch.setenv("DELETE_PASSWORD", "mật-khẩu-2026")
+    rejected = client.post("/api/products/bulk-delete", json=payload)
+    assert rejected.status_code == 401
+    assert client.get(f"/api/products/{first['id']}").status_code == 200
+
+    missing_product = client.post(
+        "/api/products/bulk-delete",
+        json={"product_ids": [first["id"], 99999], "password": "mật-khẩu-2026"},
+    )
+    assert missing_product.status_code == 404
+    assert client.get(f"/api/products/{first['id']}").status_code == 200
+
+    deleted = client.post(
+        "/api/products/bulk-delete",
+        json={"product_ids": product_ids + [first["id"]], "password": "mật-khẩu-2026"},
+    )
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted_count": 2}
+    assert client.get(f"/api/products/{first['id']}").status_code == 404
+    assert client.get("/api/products/top").json() == []
+    assert client.get("/api/analytics/trends").json() == []

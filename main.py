@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+import hmac
 import os
 from pathlib import Path
 import sqlite3
@@ -138,6 +139,11 @@ class PriceCreate(BaseModel):
     store: str = ""
 
 
+class BulkProductDelete(BaseModel):
+    product_ids: list[int] = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=256)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
@@ -251,6 +257,48 @@ def search_products(q: str = Query(default="")):
             }
             for row in rows
         ]
+    finally:
+        conn.close()
+
+
+@app.post("/api/products/bulk-delete")
+def bulk_delete_products(payload: BulkProductDelete):
+    """Delete selected products and their price history after password check."""
+    expected_password = os.getenv("DELETE_PASSWORD")
+    if not expected_password:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Tính năng xóa chưa được cấu hình mật khẩu trên máy chủ.",
+        )
+    if not hmac.compare_digest(
+        payload.password.encode("utf-8"),
+        expected_password.encode("utf-8"),
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Mật khẩu không đúng.",
+        )
+
+    product_ids = list(dict.fromkeys(payload.product_ids))
+    placeholders = ",".join("?" for _ in product_ids)
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            f"SELECT id FROM products WHERE id IN ({placeholders})",
+            product_ids,
+        ).fetchall()
+        if {row["id"] for row in rows} != set(product_ids):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Một hoặc nhiều món không còn tồn tại.",
+            )
+
+        cursor = conn.execute(
+            f"DELETE FROM products WHERE id IN ({placeholders})",
+            product_ids,
+        )
+        conn.commit()
+        return {"deleted_count": cursor.rowcount}
     finally:
         conn.close()
 

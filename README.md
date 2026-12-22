@@ -130,6 +130,8 @@ Open `http://127.0.0.1:8000` in your browser.
 
 ## 📸 Screenshots
 
-> *(Optional: Add screenshots in `docs/` and uncomment below)*
-> - Main Dashboard & Price Trend Chart (`docs/ui-preview.png`)
-> - Grafana Monitoring Dashboard (`docs/grafana-dashboard.png`)
+### Main Dashboard & Price Trend Chart
+![Main Dashboard & Price Trend Chart](docs/ui-preview.png)
+
+### Grafana Monitoring Dashboard
+![Grafana Monitoring Dashboard](docs/grafana-dashboard.png)

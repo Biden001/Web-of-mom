@@ -1,6 +1,5 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-import hmac
 import os
 from pathlib import Path
 import sqlite3
@@ -141,7 +140,7 @@ class PriceCreate(BaseModel):
 
 class BulkProductDelete(BaseModel):
     product_ids: list[int] = Field(min_length=1, max_length=100)
-    password: str = Field(min_length=1, max_length=256)
+    confirmed: bool
 
 
 @asynccontextmanager
@@ -263,20 +262,11 @@ def search_products(q: str = Query(default="")):
 
 @app.post("/api/products/bulk-delete")
 def bulk_delete_products(payload: BulkProductDelete):
-    """Delete selected products and their price history after password check."""
-    expected_password = os.getenv("DELETE_PASSWORD")
-    if not expected_password:
+    """Delete selected products and their price history after confirmation."""
+    if not payload.confirmed:
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Tính năng xóa chưa được cấu hình mật khẩu trên máy chủ.",
-        )
-    if not hmac.compare_digest(
-        payload.password.encode("utf-8"),
-        expected_password.encode("utf-8"),
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Mật khẩu không đúng.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Bạn cần xác nhận trước khi xóa.",
         )
 
     product_ids = list(dict.fromkeys(payload.product_ids))

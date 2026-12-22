@@ -129,8 +129,7 @@
 
     input[type="text"],
     input[type="number"],
-    input[type="search"],
-    input[type="password"] {
+    input[type="search"] {
       width: 100%;
       min-height: 48px;
       padding: 10px 14px;
@@ -655,14 +654,10 @@
         <h2 id="delete-dialog-title" class="product-title">Xóa món đã chọn?</h2>
         <p id="delete-dialog-message" class="product-sub"></p>
         <form id="bulk-delete-form">
-          <div class="field">
-            <label for="delete-password">Nhập mật khẩu để xác nhận</label>
-            <input id="delete-password" type="password" autocomplete="current-password" required />
-          </div>
           <div id="delete-error" class="alert hidden" role="alert"></div>
           <div class="dialog-actions">
             <button id="btn-cancel-delete" class="btn-secondary" type="button">Hủy</button>
-            <button id="btn-confirm-delete" class="btn-danger" type="submit">Xóa vĩnh viễn</button>
+            <button id="btn-confirm-delete" class="btn-danger" type="submit">Tôi hiểu, xóa vĩnh viễn</button>
           </div>
         </form>
       </section>
@@ -689,7 +684,6 @@
     const deleteDialog = document.getElementById("delete-dialog");
     const deleteDialogMessage = document.getElementById("delete-dialog-message");
     const deleteForm = document.getElementById("bulk-delete-form");
-    const deletePassword = document.getElementById("delete-password");
     const deleteError = document.getElementById("delete-error");
     const btnConfirmDelete = document.getElementById("btn-confirm-delete");
     const chartTitle = document.getElementById("chart-title");
@@ -744,7 +738,7 @@
       deleteError.classList.add("hidden");
       deleteError.textContent = "";
       deleteDialog.classList.remove("hidden");
-      deletePassword.focus();
+      btnConfirmDelete.focus();
     }
 
     function closeDeleteDialog() {
@@ -767,7 +761,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             product_ids: selectedIds.map(Number),
-            password: deletePassword.value,
+            confirmed: true,
           }),
         });
         const result = await response.json().catch(() => ({}));

@@ -72,7 +72,6 @@
           [Service]
           User={{ app_user }}
           WorkingDirectory={{ app_dir }}
-          EnvironmentFile=-/etc/price-app.env
           ExecStart={{ app_dir }}/.venv/bin/uvicorn main:app --host 127.0.0.1 --port {{ app_port }} --workers 1
           Restart=always
           RestartSec=3

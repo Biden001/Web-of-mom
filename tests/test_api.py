@@ -27,6 +27,8 @@ def test_serve_index(client):
     res = client.get("/")
     assert res.status_code == 200
     assert "Sổ Giá Của Mẹ" in res.text
+    assert "Tôi hiểu, xóa vĩnh viễn" in res.text
+    assert "Nhập mật khẩu để xác nhận" not in res.text
 
 
 def test_create_products_with_and_without_barcode(client):
@@ -227,7 +229,7 @@ def test_top_products_and_purchase_trends(client):
     assert len(client.get("/api/products/top").json()) == 10
 
 
-def test_bulk_delete_requires_password_and_removes_history(client, monkeypatch):
+def test_bulk_delete_requires_confirmation_and_removes_history(client):
     first = client.post(
         "/api/products",
         json={"name": "Sữa tươi", "initial_price": 30000},
@@ -237,27 +239,23 @@ def test_bulk_delete_requires_password_and_removes_history(client, monkeypatch):
         json={"name": "Bánh mì", "initial_price": 5000},
     ).json()
     product_ids = [first["id"], second["id"]]
-    payload = {"product_ids": product_ids, "password": "wrong"}
-
-    monkeypatch.delenv("DELETE_PASSWORD", raising=False)
-    unavailable = client.post("/api/products/bulk-delete", json=payload)
-    assert unavailable.status_code == 503
-
-    monkeypatch.setenv("DELETE_PASSWORD", "mật-khẩu-2026")
-    rejected = client.post("/api/products/bulk-delete", json=payload)
-    assert rejected.status_code == 401
+    rejected = client.post(
+        "/api/products/bulk-delete",
+        json={"product_ids": product_ids, "confirmed": False},
+    )
+    assert rejected.status_code == 400
     assert client.get(f"/api/products/{first['id']}").status_code == 200
 
     missing_product = client.post(
         "/api/products/bulk-delete",
-        json={"product_ids": [first["id"], 99999], "password": "mật-khẩu-2026"},
+        json={"product_ids": [first["id"], 99999], "confirmed": True},
     )
     assert missing_product.status_code == 404
     assert client.get(f"/api/products/{first['id']}").status_code == 200
 
     deleted = client.post(
         "/api/products/bulk-delete",
-        json={"product_ids": product_ids + [first["id"]], "password": "mật-khẩu-2026"},
+        json={"product_ids": product_ids + [first["id"]], "confirmed": True},
     )
     assert deleted.status_code == 200
     assert deleted.json() == {"deleted_count": 2}

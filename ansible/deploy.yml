@@ -1,0 +1,116 @@
+---
+- name: Deploy So Gia Cua Me to Azure VM
+  hosts: azure
+  become: true
+
+  vars:
+    app_user: huy
+    app_dir: /opt/price-app
+    app_port: 8000
+
+  tasks:
+    - name: Install required minimal packages
+      ansible.builtin.apt:
+        name:
+          - python3-venv
+          - python3-pip
+          - sqlite3
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Ensure application directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: "0755"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/static"
+        - "{{ app_dir }}/data"
+        - "{{ app_dir }}/data/backups"
+
+    - name: Copy backend files (never touch data/)
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: "0644"
+      loop:
+        - { src: "../main.py", dest: "{{ app_dir }}/main.py" }
+        - { src: "../requirements.txt", dest: "{{ app_dir }}/requirements.txt" }
+      notify: Restart price-app
+
+    - name: Copy static frontend files
+      ansible.builtin.copy:
+        src: "../static/"
+        dest: "{{ app_dir }}/static/"
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+      notify: Restart price-app
+
+    - name: Install Python dependencies inside virtualenv
+      ansible.builtin.pip:
+        requirements: "{{ app_dir }}/requirements.txt"
+        virtualenv: "{{ app_dir }}/.venv"
+        virtualenv_command: python3 -m venv
+      become: false
+      notify: Restart price-app
+
+    - name: Create systemd unit file
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/price-app.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=So Gia Cua Me FastAPI Service
+          After=network.target
+
+          [Service]
+          User={{ app_user }}
+          WorkingDirectory={{ app_dir }}
+          ExecStart={{ app_dir }}/.venv/bin/uvicorn main:app --host 127.0.0.1 --port {{ app_port }} --workers 1
+          Restart=always
+          RestartSec=3
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart price-app
+
+    - name: Ensure FastAPI service is enabled and started
+      ansible.builtin.systemd:
+        name: price-app
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Schedule nightly SQLite backup (keeps 14 days)
+      ansible.builtin.cron:
+        name: "Backup So Gia Cua Me SQLite DB"
+        user: "{{ app_user }}"
+        minute: "0"
+        hour: "19"
+        job: 'if [ -f {{ app_dir }}/data/prices.db ]; then /usr/bin/sqlite3 {{ app_dir }}/data/prices.db ".backup {{ app_dir }}/data/backups/prices-$(date +\%Y\%m\%d).db" && find {{ app_dir }}/data/backups -name "prices-*.db" -mtime +14 -delete; fi'
+
+    - name: Flush handlers before health check
+      ansible.builtin.meta: flush_handlers
+
+    - name: Verify FastAPI health endpoint locally
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/health"
+        status_code: 200
+      retries: 5
+      delay: 2
+      register: health_check
+      until: health_check.status == 200
+      become: false
+
+  handlers:
+    - name: Restart price-app
+      ansible.builtin.systemd:
+        name: price-app
+        state: restarted
+        daemon_reload: true

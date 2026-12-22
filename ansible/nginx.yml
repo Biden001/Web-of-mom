@@ -1,0 +1,65 @@
+---
+- name: Configure Nginx Reverse Proxy for So Gia Cua Me
+  hosts: azure
+  become: true
+
+  tasks:
+    - name: Update Nginx site config (keep Certbot SSL, block public /metrics)
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/default
+        mode: "0644"
+        backup: true
+        content: |
+          server {
+              server_name bidendev.duckdns.org;
+
+              # Chặn tuyệt đối /metrics từ Internet công khai (chỉ lấy qua SSH Tunnel)
+              location ^~ /metrics {
+                  deny all;
+                  return 403;
+              }
+
+              # Đẩy toàn bộ traffic web sang FastAPI nội bộ
+              location / {
+                  proxy_pass http://127.0.0.1:8000;
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+              }
+
+              listen [::]:443 ssl ipv6only=on; # managed by Certbot
+              listen 443 ssl; # managed by Certbot
+              ssl_certificate /etc/letsencrypt/live/bidendev.duckdns.org/fullchain.pem; # managed by Certbot
+              ssl_certificate_key /etc/letsencrypt/live/bidendev.duckdns.org/privkey.pem; # managed by Certbot
+              include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+              ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+          }
+
+          server {
+              if ($host = bidendev.duckdns.org) {
+                  return 301 https://$host$request_uri;
+              } # managed by Certbot
+
+              listen 80 default_server;
+              listen [::]:80 default_server;
+
+              server_name bidendev.duckdns.org;
+              return 404; # managed by Certbot
+          }
+
+    - name: Ensure default site symlink is enabled
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/default
+        dest: /etc/nginx/sites-enabled/default
+        state: link
+        force: true
+
+    - name: Test Nginx configuration syntax
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Reload Nginx to apply changes
+      ansible.builtin.systemd:
+        name: nginx
+        state: reloaded

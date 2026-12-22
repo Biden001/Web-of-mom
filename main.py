@@ -255,6 +255,77 @@ def search_products(q: str = Query(default="")):
         conn.close()
 
 
+@app.get("/api/products/top")
+def get_top_products():
+    """Return the ten products with the most recorded purchases."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT
+                p.id,
+                p.name,
+                p.unit,
+                COUNT(pl.id) AS purchase_count,
+                MAX(pl.bought_at) AS latest_bought_at,
+                (
+                    SELECT latest.price
+                    FROM price_logs AS latest
+                    WHERE latest.product_id = p.id
+                    ORDER BY latest.bought_at DESC, latest.id DESC
+                    LIMIT 1
+                ) AS latest_price
+            FROM products AS p
+            JOIN price_logs AS pl ON pl.product_id = p.id
+            GROUP BY p.id
+            ORDER BY purchase_count DESC, p.name COLLATE NOCASE ASC, p.id ASC
+            LIMIT ?
+            """,
+            (10,),
+        ).fetchall()
+        return [
+            {
+                "id": row["id"],
+                "name": row["name"],
+                "unit": row["unit"],
+                "purchase_count": row["purchase_count"],
+                "latest_bought_at": row["latest_bought_at"],
+                "latest_price": row["latest_price"],
+            }
+            for row in rows
+        ]
+    finally:
+        conn.close()
+
+
+@app.get("/api/analytics/trends")
+def get_purchase_trends():
+    """Return daily spending and purchase counts for charting."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT
+                substr(bought_at, 1, 10) AS date,
+                SUM(price) AS spending,
+                COUNT(*) AS purchases
+            FROM price_logs
+            GROUP BY substr(bought_at, 1, 10)
+            ORDER BY date ASC
+            """
+        ).fetchall()
+        return [
+            {
+                "date": row["date"],
+                "spending": row["spending"],
+                "purchases": row["purchases"],
+            }
+            for row in rows
+        ]
+    finally:
+        conn.close()
+
+
 @app.get("/api/products/{product_id}")
 def get_product_detail(product_id: int):
     """Get product details and up to 10 recent price logs by product ID."""
@@ -269,6 +340,42 @@ def get_product_detail(product_id: int):
                 status_code=404, detail="Không tìm thấy sản phẩm."
             )
         return _build_product_detail(conn, row)
+    finally:
+        conn.close()
+
+
+@app.get("/api/products/{product_id}/history")
+def get_product_price_history(product_id: int):
+    """Return the full chronological price history for a product chart."""
+    conn = get_connection()
+    try:
+        exists = conn.execute(
+            "SELECT id FROM products WHERE id = ?",
+            (product_id,),
+        ).fetchone()
+        if exists is None:
+            raise HTTPException(
+                status_code=404, detail="Không tìm thấy sản phẩm."
+            )
+
+        rows = conn.execute(
+            """
+            SELECT id, price, store, bought_at
+            FROM price_logs
+            WHERE product_id = ?
+            ORDER BY bought_at ASC, id ASC
+            """,
+            (product_id,),
+        ).fetchall()
+        return [
+            {
+                "id": row["id"],
+                "price": row["price"],
+                "store": row["store"],
+                "bought_at": row["bought_at"],
+            }
+            for row in rows
+        ]
     finally:
         conn.close()
 

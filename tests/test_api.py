@@ -177,3 +177,51 @@ def test_get_product_by_id_and_add_new_price_updates_latest(client):
     assert len(detail_data["history"]) == 2
     assert detail_data["history"][0]["price"] == 195000
     assert detail_data["history"][1]["price"] == 180000
+
+
+def test_top_products_and_purchase_trends(client):
+    first = client.post(
+        "/api/products",
+        json={"name": "Trứng gà", "unit": "vỉ", "initial_price": 1000},
+    ).json()
+    second = client.post(
+        "/api/products",
+        json={"name": "Rau muống", "unit": "bó", "initial_price": 2000},
+    ).json()
+    client.post(
+        "/api/products",
+        json={"name": "Món chưa mua", "unit": "kg"},
+    )
+    client.post(
+        "/api/prices",
+        json={"product_id": first["id"], "price": 1500},
+    )
+
+    top = client.get("/api/products/top")
+    assert top.status_code == 200
+    top_data = top.json()
+    assert [item["id"] for item in top_data] == [first["id"], second["id"]]
+    assert top_data[0]["purchase_count"] == 2
+    assert top_data[0]["latest_price"] == 1500
+
+    history = client.get(f"/api/products/{first['id']}/history")
+    assert history.status_code == 200
+    assert [item["price"] for item in history.json()] == [1000, 1500]
+    assert client.get("/api/products/99999/history").status_code == 404
+
+    trends = client.get("/api/analytics/trends")
+    assert trends.status_code == 200
+    assert trends.json() == [
+        {
+            "date": first["history"][0]["bought_at"][:10],
+            "spending": 4500,
+            "purchases": 3,
+        }
+    ]
+
+    for index in range(11):
+        client.post(
+            "/api/products",
+            json={"name": f"Món xếp hạng {index}", "initial_price": 500},
+        )
+    assert len(client.get("/api/products/top").json()) == 10
